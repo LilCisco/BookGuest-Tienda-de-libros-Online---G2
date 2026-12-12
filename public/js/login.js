@@ -1,3 +1,4 @@
+// Conecta la pantalla estática de acceso con la API de sesión.
 const form = document.querySelector('#login-form');
 const submit = form.querySelector('button[type="submit"]');
 const csrf = form.elements.csrf;
@@ -5,6 +6,7 @@ const message = document.querySelector('#login-error');
 const password = document.querySelector('#password');
 const toggle = document.querySelector('#btnMostrarPassword');
 
+// El ojo, su estado para lectores de pantalla y la etiqueta del botón siguen lo que muestra el campo.
 function updatePasswordButton() {
     const visible = password.type === 'text';
     const icon = toggle.querySelector('i');
@@ -20,11 +22,13 @@ function updatePasswordButton() {
     toggle.title = label;
 }
 
+// Alterna la visibilidad de la contraseña y actualiza el icono y la etiqueta del botón.
 toggle.addEventListener('click', () => {
     password.type = password.type === 'password' ? 'text' : 'password';
     updatePasswordButton();
 });
 
+// Muestra el error recibido o el mensaje predeterminado del formulario en el idioma actual.
 function showError(text) {
     const english = document.documentElement.lang === 'en';
     message.textContent = text || (english ? form.dataset.errorEn : form.dataset.error);
@@ -43,9 +47,11 @@ async function loadAccess() {
 
     document.documentElement.lang = data.lang;
     if (data.lang === 'en') {
+        // Aplica las traducciones incluidas en el HTML cuando la sesión usa inglés.
         document.querySelectorAll('[data-en]').forEach((element) => {
             element.textContent = element.dataset.en;
         });
+        // Se cambia solo el texto que acompaña al enlace. Así se mantiene el enlace que ya se tradujo arriba.
         const accountLinks = document.querySelector('.auth-links');
         accountLinks.firstChild.textContent = accountLinks.dataset.promptEn + ' ';
         password.placeholder = password.dataset.placeholderEn;
@@ -61,9 +67,11 @@ async function loadAccess() {
     return true;
 }
 
+// Habilita el envío al recibir la sesión. Si la consulta falla, permite reintentar al enviar.
 loadAccess().then((ready) => {
     submit.disabled = !ready;
 }).catch(() => {
+    // El siguiente intento de acceso volverá a pedir el token que faltó en la carga inicial.
     showError();
     submit.disabled = false;
 });
@@ -74,6 +82,7 @@ form.addEventListener('submit', async (event) => {
     submit.disabled = true;
     message.hidden = true;
     try {
+        // Si falló la carga inicial, el envío intenta recuperar el token antes de mandar las credenciales.
         if (!csrf.value && !await loadAccess()) return;
         const response = await fetch(form.action, {
             method: 'POST',

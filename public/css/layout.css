@@ -1,4 +1,4 @@
-/* Se carga al final para unificar el desplazamiento del panel y la posición del pie de página. */
+/* Esta hoja se carga al final. Ajusta qué parte puede desplazarse en el panel y dónde queda el pie de la tienda. */
 body.admin {
     height: 100vh;
     height: 100dvh;
@@ -67,6 +67,7 @@ body.store {
     margin-top: auto;
 }
 
+/* Con menos espacio, la barra lateral pasa arriba y el contenido sigue desplazándose por su cuenta. */
 @media (max-width: 992px) {
     .admin .admin-layout {
         flex-direction: column;

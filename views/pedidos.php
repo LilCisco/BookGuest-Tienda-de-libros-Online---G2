@@ -1,8 +1,9 @@
 <?php
-// Muestra las órdenes del cliente o la gestión administrativa; la consulta del cliente se limita a su cuenta.
+// Los clientes consultan sus pedidos aquí. El panel usa la misma vista para revisar órdenes y cambiar su estado.
 
 $isAdminOrder = $account['rol'] === ADMIN;
 $detailPage = $isAdminOrder ? 'pedido-admin' : 'pedido';
+// En la tienda también se comprueba quién hizo el pedido aunque se abra el detalle escribiendo su ID en la URL.
 $selectedOrder = $page === $detailPage ? order(integer($_GET, 'id'), $isAdminOrder ? null : (int)$account['id_usuario']) : null;
 /**
  * Agrupa Pendiente y Pagado como Abierto y devuelve la clase visual y la etiqueta traducida.
@@ -16,6 +17,7 @@ function displayOrderState(string $state): array
         default => ['abierto', tr('Abierto', 'Open')],
     };
 }
+// Detalla el medio de pago en el pedido y usa el nombre general cuando no hay una descripción específica.
 function orderPaymentText(string $payment): string
 {
     return match ($payment) {
@@ -25,6 +27,7 @@ function orderPaymentText(string $payment): string
         default => paymentName($payment),
     };
 }
+// Aplica el formato de fecha solicitado y muestra un guion cuando el pedido no tiene esa fecha.
 function orderDate(?string $date, string $format = 'd/m/Y - H:i'): string
 {
     return $date ? (new DateTimeImmutable($date))->format($format) : '-';
@@ -44,6 +47,7 @@ if (!$isAdminOrder) {
     $filters[] = "(CONCAT(u.nombre, ' ', u.apellidos) LIKE ? OR u.email LIKE ? OR CONCAT('ORD-', LPAD(1000 + p.id_pedido, GREATEST(4, CHAR_LENGTH(1000 + p.id_pedido)), '0')) LIKE ? OR EXISTS (SELECT 1 FROM pedido_detalle d JOIN libro l USING (id_libro) WHERE d.id_pedido = p.id_pedido AND l.titulo LIKE ?))";
     $values = array_fill(0, 4, '%' . $query . '%');
 }
+// El filtro usa los mismos grupos que las etiquetas visibles. Abierto abarca Pendiente y Pagado.
 $filterStates = ['abierto' => ['Pendiente','Pagado'], 'en-entrega' => ['Enviado'], 'entregado' => ['Entregado'], 'cancelado' => ['Cancelado']];
 if ($isAdminOrder && isset($filterStates[$state])) {
     $filters[] = 'p.estado IN (' . implode(',', array_fill(0,count($filterStates[$state]),'?')) . ')';
@@ -58,6 +62,7 @@ $currentPage = max(1,(int)textInput($_GET,'pagina'));
 $lastPage = max(1,(int)ceil(count($matchingOrders)/9));
 $currentPage = min($currentPage,$lastPage);
 $orders = $isAdminOrder ? array_slice($matchingOrders,($currentPage-1)*9,9) : $matchingOrders;
+// Se cargan los renglones de los pedidos visibles y, si se abrió uno por separado, también los de ese pedido.
 $orderDetails = [];
 foreach ($orders as $entry) {
     $orderDetails[(int)$entry['id_pedido']] = orderItems((int)$entry['id_pedido']);
@@ -112,6 +117,7 @@ if (!$isAdminOrder): ?>
     $showFilters = textInput($_GET,'filtros') === '1';
     $confirmed = textInput($_GET,'confirmado') === '1';
     $params = ['q'=>$query,'estado'=>$state,'pagina'=>$currentPage];
+    // El resumen cuenta los pedidos de todo el panel. Los filtros se aplican a la tabla de abajo.
     $summary = row("SELECT COUNT(*) AS total, COALESCE(SUM(fecha >= CURRENT_TIMESTAMP - INTERVAL 7 DAY),0) AS recibidos, COALESCE(SUM(estado = 'Entregado' AND fecha >= CURRENT_TIMESTAMP - INTERVAL 7 DAY),0) AS entregados, COALESCE(SUM(estado = 'Enviado'),0) AS enviados FROM pedido");
 ?>
 <section class="admin-card orders-summary-card">
@@ -177,6 +183,7 @@ if (!$isAdminOrder): ?>
 </section>
 <?php if ($selectedOrder):
     $details=$orderDetails[(int)$selectedOrder['id_pedido']];
+    // El diálogo conserva el estado que se está mostrando para que JavaScript pueda detectar si se vuelve a elegir.
     [$selectedCode,$selectedLabel]=displayOrderState($selectedOrder['estado']);
 ?>
 <section class="orders-modal-layer" role="dialog" aria-modal="true" aria-labelledby="orders-modal-title">

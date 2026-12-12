@@ -1,7 +1,7 @@
 <?php
-// Renderiza el dashboard, el inventario y las ofertas según la ruta administrativa solicitada.
+// De aquí salen el dashboard, el inventario y la pantalla Productos, donde se administran las ofertas.
 
-
+// Muestra la portada del libro o, si falta, el título o el icono según la vista.
 function adminBookImage(array $item, string $imageClass, string $placeholderClass, bool $title = false): void
 {
     $image = imageUrl($item['ruta_imagen'] ?? null);
@@ -12,6 +12,7 @@ function adminBookImage(array $item, string $imageClass, string $placeholderClas
     }
 }
 
+// Indica si el libro está inactivo, agotado, con pocas unidades (de una a cinco) o disponible.
 function adminStockStatus(array $item, string $prefix): void
 {
     $stock = (int) $item['existencias'];
@@ -40,6 +41,7 @@ function adminPagination(string $target, string $prefix, int $current, int $last
 }
 
 if ($page === 'dashboard'):
+    // El resumen del inventario toma los libros activos y distingue las últimas incorporaciones de las alertas de stock.
     $metrics = row("SELECT (SELECT COUNT(*) FROM libro WHERE activo = 1) AS libros,
                            (SELECT COUNT(*) FROM categoria WHERE activo = 1) AS categorias,
                            (SELECT COALESCE(SUM(existencias), 0) FROM libro WHERE activo = 1) AS ejemplares,
@@ -98,6 +100,7 @@ if ($page === 'dashboard'):
     $state = textInput($_GET, 'estado');
     $selecting = textInput($_GET, 'seleccionar') === '1';
     $showFilters = textInput($_GET, 'filtros') === '1';
+    // Los filtros de disponibilidad se aplican antes de repartir los resultados en páginas de diez.
     $allBooks = array_values(array_filter(filteredBooks($query, 0, true), static fn ($item) => match ($state) {
         'disponibles' => $item['activo'] && $item['existencias'] > 5,
         'pocas' => $item['activo'] && $item['existencias'] > 0 && $item['existencias'] <= 5,
@@ -144,6 +147,7 @@ if ($page === 'dashboard'):
     <?php adminPagination('inventario','inventory',$current,$last,$params); ?>
 </section>
 <?php
+    // Al volver de guardar, la ficha se muestra una vez en modo lectura con los datos que quedaron registrados.
     $confirmation = $_SESSION['admin_confirmation'] ?? null;
     $confirmed = $page === 'inventario' && ($confirmation['kind'] ?? '') === 'libro';
     if ($page === 'editar-libro' || $confirmed):
@@ -171,7 +175,7 @@ if ($page === 'dashboard'):
             ['descripcion',tr('Descripción','Description'),'textarea',1000,tr('Descripción del libro','Book description')],
             ['precio',tr('Precio unitario','Unit price'),'number',0,'15000'],
             ['editorial',tr('Editorial','Publisher'),'text',120,tr('Editorial del libro','Book publisher')],
-            ['isbn','ISBN','text',20,'9780000000000'],
+            ['isbn','ISBN','text',20,'1234567890123'],
             ['ubicacion',tr('Ubicación física','Shelf location'),'text',80,tr('Estante A1 - Sección Literatura','Shelf A1 - Literature section')],
             ['categoria',tr('Categoría','Category'),'text',120,tr('Categoría del libro','Book category')],
             ['existencias',tr('Stock disponible','Available stock'),'number',0,'1'],
@@ -185,7 +189,7 @@ if ($page === 'dashboard'):
                 <?php if ($type === 'textarea'): ?><textarea id="book-<?= e($name) ?>" name="<?= e($name) ?>" maxlength="<?= $max ?>" placeholder="<?= e($placeholder) ?>"<?= $confirmed ? ' readonly' : ' required' ?>><?= e($value) ?></textarea>
                 <?php else: ?><input id="book-<?= e($name) ?>" name="<?= e($name) ?>" type="<?= e($confirmed ? 'text' : $type) ?>" value="<?= e($value) ?>" placeholder="<?= e($placeholder) ?>"<?= $max ? ' maxlength="' . $max . '"' : '' ?><?= $type === 'number' ? ($name === 'precio' ? ' min="0.01" max="9999999999.99" step="0.01"' : ' min="0" max="2147483647" step="1"') : '' ?><?= $confirmed ? ' readonly' : ' required' ?>><?php endif ?>
             </div>
-            <?php if ($name === 'isbn' && !$confirmed): ?><div class="inventory-field-help"><?= e(tr('Ingrese ISBN-13. Puede escribirlo con o sin guiones.','Enter an ISBN-13, with or without hyphens.')) ?></div><?php endif ?>
+            <?php if ($name === 'isbn' && !$confirmed): ?><div class="inventory-field-help"><?= e(tr('Ingrese 13 dígitos, con o sin guiones. Puede usar un número ficticio.','Enter 13 digits, with or without hyphens. You can use a fictional number.')) ?></div><?php endif ?>
         <?php endforeach ?>
         <?php if ($confirmed): ?><div class="inventory-form-row"><label for="book-stock-value"><?= e(tr('Valor en inventario','Stock value')) ?></label><input id="book-stock-value" value="<?= e(money((string) ((float) $item['precio'] * $item['existencias']))) ?>" readonly></div><?php endif ?>
         <div class="inventory-modal-actions">
@@ -196,6 +200,7 @@ if ($page === 'dashboard'):
 </section>
 <?php endif ?>
 <?php elseif ($page === 'ofertas'):
+    // En Productos, el ID indica qué libro tiene abierto el diálogo de oferta.
     $id = max(0, (int) textInput($_GET,'id'));
     $term = textInput($_GET,'q');
     $allBooks = filteredBooks($term,0,true);
@@ -210,6 +215,7 @@ if ($page === 'dashboard'):
     </div>
     <section class="products-panel"><div class="products-grid">
         <?php foreach ($books as $item):
+            // El panel muestra la última oferta registrada, incluso si ya terminó o todavía está programada.
             $offer = row('SELECT * FROM oferta WHERE id_libro = ? ORDER BY id_oferta DESC LIMIT 1',[$item['id_libro']]);
             $today = date('Y-m-d');
             $offerState = !$offer ? 'none' : (!$offer['activo'] ? 'inactive' : ($offer['fecha_fin'] < $today ? 'finished' : ($offer['fecha_inicio'] > $today ? 'scheduled' : 'active')));
@@ -234,6 +240,7 @@ if ($page === 'dashboard'):
     $targetBook = book($id,false);
     $selectedOffer = max(0,(int) textInput($_GET,'promocion'));
     $editing = $selectedOffer ? row('SELECT * FROM oferta WHERE id_oferta = ? AND id_libro = ?',[$selectedOffer,$id]) : row('SELECT * FROM oferta WHERE id_libro = ? ORDER BY id_oferta DESC LIMIT 1',[$id]);
+    // Si la oferta ya se cerró o venció, el formulario enviará una nueva con ID de promoción cero.
     $editable = $editing && $editing['activo'] && $editing['fecha_fin'] >= date('Y-m-d');
 ?>
 <section class="offer-modal-layer" role="dialog" aria-modal="true" aria-labelledby="offer-modal-title" data-modal-layer>

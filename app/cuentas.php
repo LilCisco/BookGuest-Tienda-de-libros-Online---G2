@@ -1,4 +1,5 @@
 <?php
+// El registro, mi cuenta y el panel de usuarios comparten estas reglas para guardar datos, contraseñas y fotos.
 
 const ADMIN = 'ROLE_ADMIN';
 const CLIENT = 'ROLE_CLIENTE';
@@ -42,12 +43,14 @@ function authenticate(array $data): string
         sql('UPDATE usuario SET password = ? WHERE id_usuario = ? AND password = ?',
             [password_hash($password, PASSWORD_DEFAULT), $accountId, $hash]);
     }
+    // El acceso renueva el identificador de sesión. El token del formulario de entrada se descarta y se creará otro cuando haga falta.
     session_regenerate_id(true);
     $_SESSION['user'] = $accountId;
     unset($_SESSION['csrf']);
     return $profile['rol'] === ADMIN ? 'dashboard' : 'inicio';
 }
 
+// Los tres formularios de cuenta pasan por aquí. El correo se unifica en minúsculas y los datos de contacto vacíos quedan como null.
 function accountFields(array $data): array
 {
     $email = strtolower(field($data, 'email', 75));
@@ -91,11 +94,13 @@ function saveAccount(array $data, int $id, ?string $role, bool $active, ?string 
 {
     $values = accountFields($data);
     $hash = accountPassword($data, $id === 0);
+    // Guarda la cuenta y los cambios de rol juntos para que un error de permisos revierta también los datos del usuario.
     return transaction(function () use ($id, $role, $active, $image, $hash, $values) {
         if ($role !== null) {
             if (!in_array($role, [ADMIN, CLIENT], true)) {
                 throw new AppError(tr('Seleccione un rol válido.', 'Select a valid role.'));
             }
+            // Los cambios de rol toman el mismo bloqueo antes de comprobar cuántos administradores quedan activos.
             row('SELECT id_rol FROM rol WHERE nombre = ? FOR UPDATE', [ADMIN]);
         }
         $target = $id;
@@ -145,6 +150,7 @@ function uploadImage(string $directory): ?array
     if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 2 * 1024 * 1024 || !is_uploaded_file($file['tmp_name'])) {
         throw new AppError(tr('Seleccione una imagen de hasta 2 MB.', 'Select an image of up to 2 MB.'));
     }
+    // El tipo de imagen se comprueba con el archivo temporal. Su nombre o extensión pueden venir cambiados.
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
     $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? null;
     $image = $extension ? @getimagesize($file['tmp_name']) : false;

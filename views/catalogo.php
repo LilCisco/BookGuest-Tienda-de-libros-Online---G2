@@ -1,10 +1,13 @@
 <?php
+// Aquí se arma la parte de la tienda que permite descubrir libros, abrir su ficha y guardarlos en favoritos.
 
+// Imprime la etiqueta que identifica cada sección de la tienda.
 function sectionMarker(string $label): void
 {
     echo '<div class="section-marker">' . e($label) . '</div>';
 }
 
+// Crea los enlaces de categoría y resalta el filtro elegido en el catálogo.
 function categoryLinks(array $categories, int $selected = 0, bool $catalog = false): void
 {
     echo '<nav class="category-row' . ($catalog ? ' productos-category-row' : '') . '" aria-label="' . e(tr('Categorías', 'Categories')) . '">';
@@ -48,6 +51,7 @@ function favoriteButton(int $id, bool $marked, string $page, array $filters = []
     <?php
 }
 
+// Permite colocar la valoración en línea o en bloque y muestra el contador cuando es positivo.
 function catalogRating(int $count, string $class = 'book-rating', bool $block = false): void
 {
     // Las estrellas y el contador son elementos de presentación; no consultan reseñas de usuarios.
@@ -114,6 +118,7 @@ function catalogTimer(?int $end): void
     <?php
 }
 
+// Arma la sección de categorías con los estilos de la página de inicio o de la ficha del libro.
 function categorySection(array $categories, bool $detail = false): void
 {
     $prefix = $detail ? 'detalle' : 'inicio';
@@ -140,6 +145,7 @@ $category = max(0, (int) textInput($_GET, 'categoria'));
 $filters = ['q' => $query, 'categoria' => $category];
 $deals = [];
 $end = null;
+// Inicio y detalle comparten las ofertas de libros con existencias. El contador apunta a la primera que termina.
 if (in_array($page, ['inicio', 'libro'], true)) {
     $today = date('Y-m-d');
     $deals = sql(BOOKS . ' JOIN (
@@ -150,6 +156,7 @@ if (in_array($page, ['inicio', 'libro'], true)) {
     foreach ($deals as $deal) {
         $date = bookOffer((int) $deal['id_libro'])['fecha_fin'] ?? null;
         if ($date !== null) {
+            // La última fecha todavía cuenta como día de oferta. El contador vence al empezar el día siguiente.
             $epoch = (new DateTimeImmutable($date))->modify('+1 day')->getTimestamp() * 1000;
             $end = $end === null ? $epoch : min($end, $epoch);
         }
@@ -160,6 +167,7 @@ if ($page === 'libro'):
     $id = integer($_GET, 'id');
     $book = book($id);
     $offer = bookOffer($id);
+    // El detalle se puede abrir aunque el libro se haya agotado. En ese caso se desactiva la compra.
     $available = (int) $book['existencias'] > 0;
 ?>
 <section class="product-section">
@@ -208,6 +216,7 @@ if ($page === 'libro'):
     <?php else: ?><div class="detalle-empty"><?= e(tr('No hay ofertas disponibles.', 'No offers available.')) ?></div><?php endif ?>
 </section>
 <?php elseif ($page === 'inicio'):
+    // Elige hasta ocho libros con existencias para la página de inicio.
     $books = array_slice(array_values(array_filter(filteredBooks(''), static fn ($item) => $item['existencias'] > 0)), 0, 8);
 ?>
 <div class="inicio-search-wrap">
@@ -224,6 +233,7 @@ if ($page === 'libro'):
     <?php if ($deals): ?>
         <div id="ofertasInicioCarousel" class="offers-carousel" data-offers-carousel>
             <div class="offers-slides">
+<?php // PHP agrupa cuatro libros por diapositiva. JavaScript se encarga de pasar de una a otra. ?>
                 <?php foreach (array_chunk($deals, 4) as $index => $slide): ?>
                     <div class="offers-slide"<?= $index === 0 ? '' : ' hidden' ?>>
                         <div class="book-grid inicio-offer-grid">
@@ -248,6 +258,7 @@ if ($page === 'libro'):
     <?php else: ?><div class="inicio-empty"><?= e(tr('No hay productos disponibles.', 'No products available.')) ?></div><?php endif ?>
 </section>
 <?php elseif ($page === 'favoritos'):
+    // Al volver a favoritos se leen los precios vigentes de los libros que la cuenta guardó.
     $saved = favorites($customer);
 ?>
 <section class="favorites-heading">
@@ -294,6 +305,7 @@ if ($page === 'libro'):
 <?php endif ?>
 <a class="favorites-return" href="<?= e(url('inicio')) ?>"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><?= e(tr('Regresar al menú principal', 'Back to main menu')) ?></a>
 <?php else:
+    // El listado principal muestra los libros con existencias que coinciden con la búsqueda y la categoría.
     $books = array_values(array_filter(filteredBooks($query, $category), static fn ($item) => $item['existencias'] > 0));
     $displayQuery = $query;
     if ($category > 0 && $displayQuery === '') {

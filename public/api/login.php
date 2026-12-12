@@ -1,5 +1,5 @@
 <?php
-// Prepara el formulario HTML y valida el acceso por JSON o por POST convencional.
+// login.html es estático. Este endpoint le da los datos de sesión y recibe los intentos de acceso.
 
 
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         if ($account) {
             jsonReply(['redirect' => url($account['rol'] === ADMIN ? 'dashboard' : 'inicio')]);
         }
+        // Si un POST anterior dejó un aviso para el acceso, se entrega una vez y se retira de la sesión.
         $notice = $_SESSION['flash'][0] ?? null;
         unset($_SESSION['flash']);
         jsonReply(['lang' => tr('es', 'en'), 'csrf' => csrf(), 'notice' => $notice]);
@@ -19,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
 }
 
+// El formulario con fetch espera una ruta en JSON. El POST normal usa la redirección de PHP.
 $asJson = str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json');
 if ($asJson) {
     try {
@@ -30,6 +32,7 @@ if ($asJson) {
         jsonReply(['error' => $message], $status);
     }
 }
+// En el envío convencional, autentica las credenciales y redirige a la página que corresponde al rol.
 finishAction('login', [], function () {
     go(authenticate($_POST));
 });

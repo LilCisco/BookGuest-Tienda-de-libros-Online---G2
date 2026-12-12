@@ -1,4 +1,4 @@
-/* Define la paleta y los componentes comunes del panel: navegación, cabecera, menús y tarjetas. */
+/* Esta es la base visual del panel. Las hojas de cada pantalla añaden sus tablas, fichas y diálogos. */
 
 :root {
     --admin-blue: #004A78;
@@ -98,6 +98,7 @@ html, body {
     font-size: 15px;
 }
 
+/* La cabecera y el contenido viven a la derecha de la navegación en escritorio. */
 .admin-main {
     flex: 1;
     min-width: 0;
@@ -211,6 +212,7 @@ html, body {
     font-size: 17px;
 }
 
+/* El menú se coloca debajo del avatar. El botón y el panel salen de la plantilla compartida. */
 .admin-account-menu {
     width: 250px;
     padding: 10px;
@@ -283,6 +285,7 @@ html, body {
     background-color: var(--admin-bg);
 }
 
+/* Las pantallas del panel comparten esta superficie para sus resúmenes y listados. */
 .admin-card {
     background-color: #FFFFFF;
     border-radius: 8px;

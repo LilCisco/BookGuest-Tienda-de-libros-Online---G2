@@ -1,7 +1,9 @@
 <?php
+// Todas las vistas PHP pasan por esta plantilla. Aquí se decide qué navegación y recursos acompañan a la página.
 $account = $account ?? null;
 $isAdmin = ($account['rol'] ?? null) === ADMIN;
 $lang = $_SESSION['lang'] ?? 'es';
+// El selector de idioma conserva el registro abierto y los filtros que usa la página.
 $localeParams = array_intersect_key($_GET, array_flip(['id', 'q', 'categoria', 'estado', 'pagina', 'promocion', 'editar', 'filtros', 'seleccionar', 'confirmado', 'rol']));
 $avatar = $account ? imageUrl($account['ruta_imagen']) : null;
 $navAdmin = [
@@ -11,6 +13,7 @@ $navAdmin = [
     'pedidos-admin' => ['orders', tr('Pedidos', 'Orders')],
     'ofertas' => ['products', tr('Productos', 'Products')],
 ];
+// Una ficha de edición mantiene marcada la sección de la que forma parte.
 $activePage = match ($page) {
     'editar-libro' => 'inventario', 'editar-usuario' => 'usuarios',
     'pedido-admin' => 'pedidos-admin', 'pedido' => 'pedidos',
@@ -35,6 +38,7 @@ function asset(string $path): string
     return $path . '?v=' . (is_file($file) ? filemtime($file) : '1');
 }
 
+// El icono queda junto a la foto para que app.js también pueda mostrarlo si falla la descarga.
 function accountAvatar(array $account, ?string $avatar, string $prefix): void
 {
     if ($avatar) {
@@ -68,6 +72,7 @@ function accountMenu(array $account, ?string $avatar, string $prefix): void
     <?php
 }
 
+// Genera el selector de idioma con enlaces que conservan la página actual y sus parámetros.
 function languageMenu(string $page, string $lang, array $params, string $prefix): void
 {
     ?>
@@ -91,6 +96,7 @@ function languageMenu(string $page, string $lang, array $params, string $prefix)
     <link rel="stylesheet" href="<?= e(asset('css/estilos.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/' . $pageStyle . '.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/layout.css')) ?>">
+<?php // app.js contiene las interacciones comunes. El segundo script corresponde a la vista que se está mostrando. ?>
     <script defer src="<?= e(asset('js/app.js')) ?>"></script>
     <script defer src="<?= e(asset('js/' . $pageStyle . '.js')) ?>"></script>
 </head>

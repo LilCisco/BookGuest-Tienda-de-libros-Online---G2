@@ -1,4 +1,5 @@
 <?php
+// Aquí se prepara el acceso a MySQL. PDO se crea la primera vez que la solicitud llama a db().
 
 /**
  * Lee la configuración privada una vez por solicitud.
@@ -32,6 +33,7 @@ function db(): PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        // El cierre de las ofertas y las consultas por fecha deben caer en el mismo día en PHP y en MySQL.
         $pdo->exec("SET time_zone = '-06:00'");
         $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
     }
@@ -49,6 +51,7 @@ function sql(string $query, array $params = []): PDOStatement
     return $statement;
 }
 
+// Para consultas de un solo registro, null significa que MySQL no encontró la fila.
 function row(string $query, array $params = []): ?array
 {
     return sql($query, $params)->fetch() ?: null;

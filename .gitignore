@@ -1,3 +1,4 @@
+# Configuración de cada instalación y archivos con credenciales.
 /config.local.php
 /.env
 /.env.*
@@ -6,9 +7,9 @@
 *firebase-adminsdk*.json
 *service-account*.json
 /credentials.json
-/firebase-admin.json
 *.pem
 *.key
+# Carpetas de trabajo, registros y archivos generados.
 /tmp/
 /output/
 /storage/
@@ -16,5 +17,6 @@
 *.map
 *.sql.gz
 *.zip
+# Archivos que crean el Explorador de Windows y Finder.
 .DS_Store
 Thumbs.db

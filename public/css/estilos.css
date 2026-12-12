@@ -1,5 +1,6 @@
-/* Componentes compartidos: mensajes, estados de controles y botón para mostrar la contraseña. */
+/* Aquí van los controles que aparecen tanto en la tienda como en el acceso y el panel. */
 
+/* JavaScript usa hidden para cerrar menús y avisos. Esta regla lo mantiene efectivo aunque el componente tenga su propio display. */
 [hidden] {
     display: none !important;
 }
@@ -51,6 +52,7 @@ h2[tabindex="-1"]:focus {
     overflow-x: auto;
 }
 
+/* Deja la etiqueta disponible para lectores de pantalla cuando visualmente basta un icono o una casilla. */
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -115,6 +117,7 @@ h2[tabindex="-1"]:focus {
     display: flex;
 }
 
+/* Los avisos aparecen encima de la vista sin mover el contenido de la página. */
 .bookguest-notices {
     position: fixed;
     inset-block-start: 50%;
@@ -182,6 +185,7 @@ h2[tabindex="-1"]:focus {
     outline: 3px solid #bfc3c7;
 }
 
+/* El botón del ojo va sobre el campo. Se reserva espacio al final para que la contraseña no quede debajo. */
 .password-field {
     position: relative;
 }

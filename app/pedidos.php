@@ -1,26 +1,32 @@
 <?php
+// Aquí se convierte el carrito en un pedido y se ajustan las existencias cuando cambia su estado.
 
 const STATES = ['Pendiente', 'Pagado', 'Enviado', 'Entregado', 'Cancelado'];
 const PAYMENTS = ['Tarjeta', 'Efectivo', 'Sinpe', 'Transferencia'];
+// Es el mayor importe en centavos que cabe en el DECIMAL(12,2) del pedido.
 const MAX_TOTAL = 999999999999;
 
+// Traduce el estado para la vista y conserva el valor original si aún no tiene traducción.
 function orderState(string $state): string
 {
     $english = array_combine(STATES, ['Pending', 'Paid', 'Shipped', 'Delivered', 'Cancelled']);
     return tr($state, $english[$state] ?? $state);
 }
 
+// Muestra el método de pago en el idioma de la sesión sin modificar el valor guardado en el pedido.
 function paymentName(string $payment): string
 {
     $english = array_combine(PAYMENTS, ['Card', 'Cash', 'SINPE', 'Bank transfer']);
     return tr($payment, $english[$payment] ?? $payment);
 }
 
+// El carrito que ya se compró queda inactivo. La próxima vez que se agregue un libro se abrirá otro.
 function activeCart(int $user): ?array
 {
     return row('SELECT id_carrito FROM carrito WHERE id_usuario = ? AND activo = 1 ORDER BY id_carrito DESC LIMIT 1', [$user]);
 }
 
+// Trae las cantidades y los datos actuales de cada libro en el orden en que se bloquearán al confirmar la compra.
 function cartItems(int $cart): array
 {
     return sql('SELECT d.id_libro, d.cantidad, l.titulo, l.isbn, l.ruta_imagen, l.activo, l.existencias, l.precio
@@ -33,6 +39,7 @@ function cartItems(int $cart): array
  */
 function updateCart(int $user, int $id, string $action, int $quantity): void
 {
+    // Bloquea la cuenta antes de buscar el carrito para que dos solicitudes simultáneas no abran carritos distintos.
     transaction(function () use ($user, $id, $action, $quantity) {
         row('SELECT id_usuario FROM usuario WHERE id_usuario = ? FOR UPDATE', [$user]);
         $cart = activeCart($user);
@@ -46,6 +53,7 @@ function updateCart(int $user, int $id, string $action, int $quantity): void
         $existing = $cart
             ? row('SELECT cantidad FROM carrito_detalle WHERE id_carrito = ? AND id_libro = ?', [$cart['id_carrito'], $id])
             : null;
+        // Agregar suma ejemplares a los que ya hay. Actualizar reemplaza la cantidad completa.
         if ($action === 'agregar') {
             $quantity += (int) ($existing['cantidad'] ?? 0);
         } elseif (!$existing) {
@@ -102,6 +110,7 @@ function quote(int $cart, array $items): array
             $total += $line;
         }
         $available = $available && $item['activo'] && $item['cantidad'] <= $item['existencias'];
+        // La firma cambia aunque el total coincida si cambió algún libro, cantidad, precio o descuento.
         $version[] = [$item['id_libro'], $item['cantidad'], $item['unitario'], $item['descuento']];
     }
     return [
@@ -135,9 +144,11 @@ function checkout(int $user, array $data): int
     if (!in_array($payment, PAYMENTS, true)) {
         throw new AppError(tr('Seleccione un método de pago.', 'Select a payment method.'));
     }
+    // Vuelve a calcular la cotización con los libros bloqueados y solo registra la compra si coincide con la que aceptó el cliente.
     $orderId = transaction(function () use ($user, $data, $address, $phone, $payment) {
         row('SELECT id_usuario FROM usuario WHERE id_usuario = ? FOR UPDATE', [$user]);
         $cart = activeCart($user);
+        // Se bloquea primero la cuenta, igual que al editar el carrito. Los libros se toman en el orden de cartItems().
         $cartId = (int) ($cart['id_carrito'] ?? 0);
         $items = cartItems($cartId);
         foreach ($items as &$item) {
@@ -170,7 +181,7 @@ function checkout(int $user, array $data): int
         }
         return $order;
     });
-    // El nombre del destinatario se conserva en sesión para la confirmación; la dirección y el teléfono se guardan en el pedido.
+    // El nombre escrito para la entrega se muestra en el comprobante de esta sesión. El pedido guarda la dirección y el teléfono.
     $_SESSION['purchase_recipient'] = ['order' => $orderId, 'name' => $recipient];
     return $orderId;
 }
@@ -189,6 +200,7 @@ function order(int $id, ?int $owner = null): array
     return $order;
 }
 
+// El título y la portada salen de la ficha actual. Los importes y cantidades vienen del detalle original del pedido.
 function orderItems(int $id): array
 {
     return sql('SELECT d.*, l.titulo, l.ruta_imagen FROM pedido_detalle d
@@ -204,6 +216,7 @@ function setOrderState(int $id, string $state): void
     if (!in_array($state, STATES, true)) {
         throw new AppError(tr('Seleccione un estado válido.', 'Select a valid status.'));
     }
+    // Actualiza el estado y las existencias en la misma transacción para que ambos cambios se confirmen juntos.
     transaction(function () use ($id, $state) {
         $current = row('SELECT estado FROM pedido WHERE id_pedido = ? FOR UPDATE', [$id]);
         if (!$current) {
@@ -211,6 +224,7 @@ function setOrderState(int $id, string $state): void
         }
         $cancel = $state === 'Cancelado';
         $wasCancelled = $current['estado'] === 'Cancelado';
+        // Cancelar devuelve ejemplares al inventario. Si se reabre el pedido, se vuelven a descontar esas unidades.
         if ($cancel !== $wasCancelled) {
             $items = sql('SELECT id_libro, SUM(cantidad) AS cantidad FROM pedido_detalle WHERE id_pedido = ?
                           GROUP BY id_libro ORDER BY id_libro', [$id])->fetchAll();
