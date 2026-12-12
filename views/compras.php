@@ -1,4 +1,5 @@
 <?php
+// Desde aquí se pasa del carrito a los datos de entrega y, al final, al comprobante de compra.
 /**
  * Renderiza la imagen del producto o un respaldo cuando no hay una URL de Firebase admitida.
  */
@@ -14,6 +15,7 @@ function purchaseImage(array $book, string $imageClass, string $placeholderClass
 if ($page === 'compra-confirmada'):
     $order = order(integer($_GET, 'id'), (int) $account['id_usuario']);
     $items = orderItems((int) $order['id_pedido']);
+    // El nombre escrito para la entrega solo se usa si corresponde a este pedido. Si falta, se muestra el nombre de la cuenta.
     $recipient = $_SESSION['purchase_recipient'] ?? null;
     $recipientName = is_array($recipient) && (int) ($recipient['order'] ?? 0) === (int) $order['id_pedido']
         ? (string) ($recipient['name'] ?? '') : $order['nombre'] . ' ' . $order['apellidos'];
@@ -43,6 +45,7 @@ if ($page === 'compra-confirmada'):
 <?php else:
     $cart = activeCart((int) $account['id_usuario']);
     $cartId = (int) ($cart['id_carrito'] ?? 0);
+    // El carrito y la factura muestran el mismo cálculo con las ofertas vigentes.
     $purchase = quote($cartId, cartItems($cartId));
     $items = $purchase['items'];
     $total = $purchase['total'] === null ? '—' : money($purchase['total']);
@@ -55,6 +58,7 @@ if ($page === 'compra-confirmada'):
         $checkoutAddress = trim($account['direccion'] ?? '');
         $checkoutSecondary = '';
         $checkoutCity = '';
+        // Si la dirección guardada termina en Costa Rica, se intenta separar ciudad y señas para rellenar el formulario.
         $addressParts = preg_split('/\s*,\s*/u', $checkoutAddress);
         $partCount = count($addressParts);
         if ($partCount >= 2 && strcasecmp($addressParts[$partCount - 1], 'Costa Rica') === 0) {
@@ -76,6 +80,7 @@ if ($page === 'compra-confirmada'):
     <?= linkTo('carrito', tr('Regresar al carrito', 'Back to cart'), [], 'checkout-btn checkout-btn-secondary') ?>
 <?php else: ?>
 <form action="api/cliente.php" method="post" class="checkout-layout" data-once>
+<?php // Esta firma representa la cotización que el cliente está viendo. El servidor la comparará al confirmar. ?>
     <?= actionFields('comprar', ['cotizacion' => $purchase['version']]) ?>
     <section class="checkout-fields">
         <div class="checkout-group"><label for="checkout-nombre"><?= e(tr('Nombre de quien recibe','Recipient name')) ?></label><input id="checkout-nombre" name="nombre" type="text" class="checkout-input" maxlength="126" value="<?= e($account['nombre'].' '.$account['apellidos']) ?>" required></div>
@@ -106,6 +111,7 @@ if ($page === 'compra-confirmada'):
     </aside>
 </form>
 <?php endif; else: ?>
+<?php // Las filas siguen disponibles para quitar libros o ajustar cantidades, incluso cuando la compra está bloqueada. ?>
 <section class="cart-page">
     <div class="cart-table-header"><div><?= e(tr('Producto','Product')) ?></div><div><?= e(tr('Precio','Price')) ?></div><div><?= e(tr('Cantidad','Quantity')) ?></div><div>Subtotal</div></div>
     <?php if (!$items): ?><div class="cart-empty"><?= e(tr('El carrito se encuentra vacío.','Your cart is empty.')) ?></div><?php endif ?>

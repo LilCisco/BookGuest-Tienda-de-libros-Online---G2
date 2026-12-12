@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+// Por aquí pasan tanto las páginas como las peticiones del navegador. La sesión y las reglas comunes se preparan antes de cargar la cuenta.
 require_once __DIR__ . '/conexion.php';
 require_once __DIR__ . '/firebase.php';
 
@@ -23,10 +24,12 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'self'; style-src 'self' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' blob: data: https://firebasestorage.googleapis.com; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
 
+// Distingue los errores que se pueden mostrar al usuario de los fallos internos que procesa problem().
 class AppError extends RuntimeException
 {
 }
 
+// Las vistas pasan las dos versiones de cada texto. Si nadie ha cambiado el idioma, se muestra en español.
 function tr(string $es, string $en): string
 {
     return ($_SESSION['lang'] ?? 'es') === 'en' ? $en : $es;
@@ -49,15 +52,18 @@ function url(string $page, array $params = []): string
     if (str_ends_with($base, '/api')) {
         $base = dirname($base);
     }
-    return rtrim($base, '/') . '/index.php?' . http_build_query(['p' => $page] + $params);
+    // En Windows, dirname() puede devolver una barra inversa para la raíz.
+    return rtrim($base, '/\\') . '/index.php?' . http_build_query(['p' => $page] + $params);
 }
 
+// El 303 hace que el navegador vuelva a la vista con GET. Así, refrescar después de guardar no repite el POST.
 function go(string $page, array $params = []): never
 {
     header('Location: ' . url($page, $params), true, 303);
     exit;
 }
 
+// Guarda el aviso y su tipo en la sesión para mostrarlos una sola vez después de la redirección.
 function flash(string $message, string $type = 'success'): void
 {
     $_SESSION['flash'] = [$message, $type];
@@ -71,6 +77,7 @@ function csrf(): string
     return $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 }
 
+// Genera el campo oculto con el token CSRF que checkPost() compara con el de la sesión.
 function token(): string
 {
     return '<input type="hidden" name="csrf" value="' . e(csrf()) . '">';
@@ -91,6 +98,7 @@ function checkPost(array $data): void
     }
 }
 
+// Quita los espacios de los extremos y devuelve una cadena vacía si el campo falta o contiene otro tipo de dato.
 function textInput(array $data, string $key): string
 {
     $value = $data[$key] ?? '';
@@ -109,6 +117,7 @@ function field(array $data, string $key, int $max, bool $required = true): strin
     return $value;
 }
 
+// Exige un entero entre los límites indicados, ambos incluidos.
 function integer(array $data, string $key, int $min = 1, int $max = PHP_INT_MAX): int
 {
     $value = filter_var(textInput($data, $key), FILTER_VALIDATE_INT, [
@@ -120,6 +129,7 @@ function integer(array $data, string $key, int $min = 1, int $max = PHP_INT_MAX)
     return $value;
 }
 
+// Los importes se validan tal como llegan del formulario. Los cálculos de la compra pasan luego por cents().
 function decimal(array $data, string $key, int $digits): string
 {
     $value = textInput($data, $key);
@@ -138,17 +148,20 @@ function cents(string $decimal): int
     return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
 }
 
+// Convierte los centavos a una cadena con dos decimales sin pasar por números de punto flotante.
 function amount(int $cents): string
 {
     return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
 }
 
+// Este formato es solo para mostrar colones. Los importes que se guardan se preparan con amount().
 function money(string|int $decimal): string
 {
     $value = (float) $decimal;
     return '₡' . number_format($value, floor($value) === $value ? 0 : 2, '.', ',');
 }
 
+// Los enlaces usan el ID real. El número ORD que se muestra al cliente suma 1000 a ese ID.
 function orderNumber(int $id): string
 {
     return sprintf('ORD-%04d', 1000 + $id);
@@ -209,6 +222,7 @@ function problem(Throwable $error): array
     return [500, tr('No se pudo completar la operación. Revise la configuración de BookGuest.', 'The operation failed. Check the BookGuest configuration.')];
 }
 
+// Envía el código HTTP y los datos en JSON, y termina la solicitud para que la respuesta no incluya HTML.
 function jsonReply(array $data, int $status = 200): never
 {
     http_response_code($status);

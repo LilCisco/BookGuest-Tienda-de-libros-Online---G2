@@ -1,5 +1,5 @@
 <?php
-// Comparte el registro y el perfil; el modo de edición habilita los campos que se pueden guardar.
+// Aquí se muestran el registro, su confirmación y el perfil que comparten la tienda y el panel.
 if ($page === 'registro'): ?>
 <section class="register-card">
     <div class="register-brand"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i></div>
@@ -29,6 +29,7 @@ if ($page === 'registro'): ?>
     <div class="register-link-text"><?= e(tr('Ya tienes una cuenta?', 'Already have an account?')) ?> <?= linkTo('login', tr('Inicia sesión', 'Sign in'), [], 'register-link') ?></div>
 </section>
 <?php elseif ($page === 'registro-confirmado'): ?>
+<?php // El registro termina aquí. El usuario todavía debe iniciar sesión con la cuenta que acaba de crear. ?>
 <section class="confirmation-card">
     <div class="form-icon"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i></div>
     <h1 class="confirmation-title"><?= e(tr('Tu cuenta ha sido creada con éxito', 'Your account has been created successfully')) ?></h1>
@@ -36,6 +37,7 @@ if ($page === 'registro'): ?>
     <?= linkTo('login', tr('Iniciar sesión', 'Sign in'), [], 'btn-auth') ?>
 </section>
 <?php else:
+    // La misma ficha alterna entre ver y editar. El rol cambia el estilo de la pantalla.
     $editing = textInput($_GET, 'editar') === '1';
     $confirmed = textInput($_GET, 'confirmado') === '1';
     $avatar = imageUrl($account['ruta_imagen']);
@@ -64,6 +66,7 @@ if ($page === 'registro'): ?>
                 <?php if ($editing): ?><div class="<?= $prefix ?>-field"><label for="profile-confirmacion"><?= e(tr('Confirmar nueva contraseña','Confirm new password')) ?></label><input id="profile-confirmacion" name="confirmacion" type="password" minlength="8" maxlength="72" autocomplete="new-password"></div><?php endif ?>
             </div>
             <div class="<?= $prefix ?>-image-column">
+<?php // El script reutiliza este recuadro para mostrar la nueva foto antes de guardarla. ?>
                 <div class="<?= $prefix ?>-image-box" data-profile-image-box>
                     <?php if ($avatar): ?><img data-profile-preview src="<?= e($avatar) ?>" alt="<?= e($account['nombre'] . ' ' . $account['apellidos']) ?>"><?php endif ?>
                     <span class="<?= $prefix ?>-image-fallback" data-profile-fallback<?= $avatar ? ' hidden' : '' ?>><i class="fa-solid fa-user" aria-hidden="true"></i></span>

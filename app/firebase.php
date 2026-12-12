@@ -1,9 +1,11 @@
 <?php
+// PHP sube las portadas y fotos a Storage. Las vistas reciben la URL de descarga que se guarda en MySQL.
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const STORAGE_API = 'https://storage.googleapis.com';
 const FIREBASE_MEDIA_URL = 'https://firebasestorage.googleapis.com';
 
+// Devuelve el nombre del bucket o una cadena vacía si falta o tiene un formato inválido.
 function firebaseBucket(): string
 {
     $bucket = localConfig()['firebase']['bucket'] ?? '';
@@ -86,6 +88,8 @@ function firebaseAccessToken(): string
         empty($credentials['client_email']) || empty($credentials['private_key'])) {
         throw new RuntimeException('La credencial de Firebase debe ser de una cuenta de servicio.');
     }
+    // Google recibe una declaración firmada de cinco minutos y devuelve el token con el que PHP puede escribir en Storage.
+    // Codifica cada parte del JWT en Base64 URL sin los signos de relleno al final.
     $encode = static fn (string $part): string => rtrim(strtr(base64_encode($part), '+/', '-_'), '=');
     $now = time();
     $header = $encode(json_encode(['alg' => 'RS256', 'typ' => 'JWT'], JSON_THROW_ON_ERROR));
@@ -122,6 +126,7 @@ function firebaseUpload(string $file, string $mime, string $extension, string $d
     if ($bucket === '' || !preg_match('/^[a-zA-Z0-9_-]+$/D', $prefix)) {
         throw new RuntimeException('Configure el bucket y el prefijo de Firebase.');
     }
+    // El nombre se genera para cada carga. Si se cambia una foto, el nuevo archivo tiene su propia URL.
     $object = $prefix . '/' . $directory . '/' . bin2hex(random_bytes(16)) . '.' . $extension;
     $downloadToken = bin2hex(random_bytes(24));
     $boundary = 'bookguest-' . bin2hex(random_bytes(18));
@@ -138,6 +143,7 @@ function firebaseUpload(string $file, string $mime, string $extension, string $d
     }
     $multipart = "--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$metadata\r\n"
         . "--$boundary\r\nContent-Type: $mime\r\n\r\n$bytes\r\n--$boundary--\r\n";
+    // La condición de generación cero hace que esta operación solo pueda crear un objeto nuevo.
     $target = STORAGE_API . '/upload/storage/v1/b/' . rawurlencode($bucket) . '/o?uploadType=multipart&ifGenerationMatch=0';
     [$status, $body] = firebaseRequest('POST', $target, [
         'Authorization: Bearer ' . firebaseAccessToken(),

@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- El acceso se sirve como HTML estático. login.js consulta el idioma y abre la sesión del formulario. -->
 <html lang="es">
 
 <head>
@@ -37,6 +38,7 @@
                 </div>
             </div>
             <form action="api/login.php" method="post" id="login-form" data-error="No se pudo conectar. Intente de nuevo." data-error-en="Could not connect. Try again.">
+                <!-- La API entrega el token y el script lo coloca aquí antes de enviar las credenciales. -->
                 <input type="hidden" name="csrf">
                 <div class="auth-field">
                     <label for="email" class="auth-label" data-en="Email address">Correo electrónico</label>
@@ -55,6 +57,7 @@
                 <p class="auth-alert" id="login-error" role="alert" hidden></p>
                 <button type="submit" class="auth-button" data-en="Sign in" disabled>Iniciar sesión</button>
             </form>
+            <!-- Sin JavaScript el botón sigue deshabilitado porque el formulario necesita pedir un token. -->
             <noscript><p class="auth-alert">Active JavaScript para iniciar sesión.</p></noscript>
             <div class="auth-links" data-prompt-en="Don’t have an account?">¿No tiene cuenta? <a href="index.php?p=registro" data-en="Create an account">Crear cuenta</a></div>
         </section>

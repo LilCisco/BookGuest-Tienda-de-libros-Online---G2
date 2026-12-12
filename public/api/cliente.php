@@ -1,5 +1,5 @@
 <?php
-// Procesa favoritos, carrito y compras usando el identificador de la sesión, no un usuario enviado por el formulario.
+// Los formularios de tienda llegan aquí. La cuenta que está en sesión es la dueña de los favoritos y el carrito.
 
 
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
@@ -14,14 +14,17 @@ $page = match ($action) {
     'comprar' => 'factura',
     default => 'carrito',
 };
+// Un favorito se puede cambiar desde varias pantallas. Guardamos lo necesario para regresar al mismo detalle o listado.
 $params = match ($page) {
     'libro' => ['id' => max(1, (int) textInput($_POST, 'detalle') ?: $id)],
     'catalogo', 'favoritos' => array_intersect_key($_POST, array_flip(['q', 'categoria', 'pagina'])),
     default => [],
 };
+// Obtiene el ID del cliente de la sesión antes de modificar sus favoritos, su carrito o sus pedidos.
 finishAction($page, $params, function () use ($action) {
     $account = requireRole(CLIENT);
     $userId = (int) $account['id_usuario'];
+    // La confirmación se ocupa del carrito entero y por eso todavía no se pide el ID de un libro.
     if ($action === 'comprar') {
         $orderId = checkout($userId, $_POST);
         go('compra-confirmada', ['id' => $orderId]);

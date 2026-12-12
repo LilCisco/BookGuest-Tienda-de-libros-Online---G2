@@ -1,7 +1,7 @@
-/* Distribución del inicio, catálogo, detalle y favoritos, separada por la clase de cada página. */
+/* Los ajustes de la tienda se aplican por página. Así se puede reutilizar una tarjeta sin que siempre tenga el mismo tamaño. */
 
 
-/* Inicio: búsqueda, categorías y carrusel de ofertas. */
+/* En Inicio, la búsqueda va antes del carrusel y la cuadrícula cambia de columnas según el ancho. */
 
 main.page-inicio .inicio-section {
     margin-bottom: 50px;
@@ -200,7 +200,7 @@ main.page-inicio .inicio-unit-price-label {
 }
 
 
-/* Catálogo: filtros y cuadrícula de libros. */
+/* En el catálogo, la barra de búsqueda y categorías acompaña al listado completo. */
 
 main.page-catalogo .productos-page {
     padding-top: 18px;
@@ -346,7 +346,7 @@ main.page-catalogo .productos-category-row {
 }
 
 
-/* Detalle: portada, descripción, precio y controles de compra. */
+/* En la ficha, la portada y los datos se ven lado a lado hasta que la pantalla necesita una sola columna. */
 
 main.page-libro .product-section {
     display: grid;
@@ -662,7 +662,7 @@ main.page-libro .book-cover-box:hover .book-add {
 }
 
 
-/* Favoritos: libros guardados y acciones para comprarlos o retirarlos de la lista. */
+/* Las tarjetas de favoritos dejan espacio para quitar el libro o agregarlo al carrito desde el mismo lugar. */
 
 main.page-favoritos {
     padding-top: 48px;
@@ -931,7 +931,7 @@ main.page-favoritos .favorites-return:hover {
 }
 
 
-/* Indica el foco del teclado y mantiene alineados los controles de cantidad. */
+/* El botón de compra de la tarjeta también aparece al navegar con Tab. Más abajo se ajusta el selector de cantidad. */
 
 main:is(.page-inicio, .page-catalogo, .page-libro) .book-card:focus-within .book-add {
     opacity: 1;

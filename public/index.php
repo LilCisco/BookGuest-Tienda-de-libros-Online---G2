@@ -1,5 +1,5 @@
 <?php
-// Selecciona la vista y comprueba la sesión y el rol antes de generar su contenido.
+// Es la entrada a las páginas de BookGuest. Decide qué vista abrir y quién puede verla.
 
 
 require_once dirname(__DIR__) . '/app/bootstrap.php';
@@ -35,6 +35,7 @@ $routes = [
 $page = textInput($_GET, 'p') ?: 'login';
 $notice = $_SESSION['flash'] ?? null;
 $language = textInput($_GET, 'lang');
+// Al cambiar de idioma se vuelve a la misma pantalla, con su búsqueda o el registro que estaba abierto.
 if (in_array($language, ['es', 'en'], true)) {
     $_SESSION['lang'] = $language;
     $params = array_intersect_key($_GET, array_flip(['id', 'q', 'categoria', 'estado', 'pagina', 'promocion', 'editar', 'filtros', 'seleccionar', 'confirmado', 'rol']));
@@ -56,6 +57,7 @@ try {
     if ($role !== null && !$account) {
         go('login');
     }
+    // El perfil queda disponible con cualquier cuenta activa. Las demás rutas protegidas pueden exigir un rol concreto.
     if ($role !== null && $role !== 'account') {
         requireRole($role);
     }
@@ -73,4 +75,5 @@ try {
     $content = '<p class="notice error" role="alert">' . e($message) . '</p>';
 }
 require dirname(__DIR__) . '/views/layout.php';
+// El aviso se consume al mostrar la página. A partir de ahí, recargar ya no vuelve a mostrarlo.
 unset($_SESSION['flash']);

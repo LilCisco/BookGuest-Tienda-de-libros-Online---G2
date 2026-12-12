@@ -1,4 +1,4 @@
-/* Define la navegación de la tienda, las tarjetas de libros, los controles de ofertas y el pie de página. */
+/* La tienda comparte esta cabecera, las tarjetas de libros y el pie. Cada pantalla ajusta la distribución en su propia hoja. */
 
 :root {
     --client-blue: #003F63;
@@ -163,6 +163,7 @@ img {
     font-size: 17px;
 }
 
+/* El menú se abre desde el avatar de la cabecera y queda alineado con su borde. */
 .client-account-menu {
     width: 250px;
     padding: 10px;
@@ -261,6 +262,7 @@ img {
     margin-bottom: clamp(28px, 4vw, 42px);
 }
 
+/* Esta cuadrícula es la base de las tarjetas que se reutilizan en el catálogo y las ofertas. */
 .book-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
@@ -509,6 +511,7 @@ img {
     padding-top: 8px;
 }
 
+/* El carrusel recorta las tarjetas que salen y permite que un gesto vertical siga desplazando la página. */
 .offers-slides { position: relative; overflow: hidden; touch-action: pan-y; }
 .offers-slide { position: relative; display: flow-root; backface-visibility: hidden; }
 .offers-slide-leaving { position: absolute; inset: 0; }
@@ -543,6 +546,7 @@ img {
     color: #111827;
 }
 
+/* Este bloque da el aspecto del pie. layout.css se encarga de colocarlo debajo del contenido. */
 .client-footer {
     min-height: 54px;
     background-color: #000000;

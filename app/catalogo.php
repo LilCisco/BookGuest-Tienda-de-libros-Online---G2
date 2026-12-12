@@ -1,9 +1,11 @@
 <?php
+// Aquí se consultan y guardan libros, favoritos y ofertas. La tienda y el panel usan el mismo cálculo de precio.
 
 const BOOKS = 'SELECT l.*, c.descripcion AS categoria, a.nombre AS autor, e.nombre AS editorial
               FROM libro l JOIN categoria c USING (id_categoria) JOIN autor a USING (id_autor)
               JOIN editorial e USING (id_editorial)';
 
+// Por defecto se buscan libros activos. Inventario pide explícitamente los inactivos para poder editarlos.
 function book(int $id, bool $active = true): array
 {
     $book = row(BOOKS . ' WHERE l.id_libro = ?' . ($active ? ' AND l.activo = 1' : ''), [$id]);
@@ -43,6 +45,7 @@ function sellingPrice(array $book, ?array $offer): string
 {
     $price = cents($book['precio']);
     $discount = $offer ? cents($offer['porcentaje_descuento']) : 0;
+    // Un 15,50 % queda como 1550 partes de 10 000. Así el precio se puede redondear sin operar con flotantes.
     return amount(max(1, intdiv($price * (10000 - $discount) + 5000, 10000)));
 }
 
@@ -66,6 +69,7 @@ function filteredBooks(string $term, int $category = 0, bool $admin = false): ar
     return sql(BOOKS . ' WHERE ' . $filter . ' ORDER BY ' . $order, $params)->fetchAll();
 }
 
+// Los favoritos guardados de un libro inactivo se conservan en la base y se vuelven a mostrar cuando se reactiva.
 function favorites(int $user): array
 {
     return sql(BOOKS . ' JOIN favorito f USING (id_libro)
@@ -77,6 +81,7 @@ function favorites(int $user): array
  */
 function setFavorite(int $user, int $bookId, bool $active): void
 {
+    // Bloquea el libro para comprobar su disponibilidad al marcarlo y permite quitarlo aunque esté inactivo.
     transaction(function () use ($user, $bookId, $active) {
         $book = lockBook($bookId);
         if ($active && !$book['activo']) {
@@ -103,7 +108,7 @@ function catalogReference(string $table, string $field, string $label): int
 }
 
 /**
- * Comprueba el dígito de control de un ISBN-13 nuevo.
+ * Guarda trece dígitos como identificador del catálogo. Se admiten números ficticios.
  * Permite conservar el ISBN existente cuando una edición no modifica ese dato.
  */
 function bookIsbn(string $value, ?string $existing): string
@@ -112,16 +117,10 @@ function bookIsbn(string $value, ?string $existing): string
         return $value;
     }
     $isbn = str_replace(['-', ' '], '', $value);
-    $sum = 0;
-    if (preg_match('/^97[89][0-9]{10}$/D', $isbn)) {
-        for ($i = 0; $i < 13; $i++) {
-            $sum += (int) $isbn[$i] * ($i % 2 === 0 ? 1 : 3);
-        }
-        if ($sum % 10 === 0) {
-            return $isbn;
-        }
+    if (!preg_match('/^[0-9]{13}$/D', $isbn)) {
+        throw new AppError(tr('El ISBN debe tener 13 dígitos.', 'The ISBN must have 13 digits.'));
     }
-    throw new AppError(tr('Ingrese un ISBN-13 válido.', 'Enter a valid ISBN-13.'));
+    return $isbn;
 }
 
 /**
@@ -144,6 +143,7 @@ function saveBook(int $id, array $data, ?string $image): int
     $publisher = field($data, 'editorial', 120);
     $active = (int) (textInput($data, 'activo') === '1');
     $original = $id > 0 ? integer($data, 'existencias_originales', 0, 2147483647) : 0;
+    // Guarda la ficha y sus referencias en la misma transacción para que un error revierta también las referencias nuevas.
     return transaction(function () use ($id, $image, $title, $description, $price, $stock, $isbn, $location, $category, $author, $publisher, $active, $original) {
         $book = $id > 0 ? lockBook($id) : null;
         if ($book) {
@@ -151,6 +151,7 @@ function saveBook(int $id, array $data, ?string $image): int
             if ($stock !== $original && $currentStock !== $original) {
                 throw new AppError(tr('Las existencias cambiaron. Revise el inventario antes de volver a editar.', 'Stock changed. Review inventory before editing again.'));
             }
+            // Si el formulario dejó el stock tal como estaba, conservamos el valor actual aunque se hayan vendido copias.
             if ($stock === $original) {
                 $stock = $currentStock;
             }
@@ -193,11 +194,13 @@ function saveOffer(int $bookId, array $data): void
     if ($start > $end || $end < date('Y-m-d')) {
         throw new AppError(tr('La fecha de fin debe ser igual o posterior al inicio y a hoy.', 'The end date must be on or after both the start date and today.'));
     }
+    // Mantiene el libro bloqueado desde la comprobación de fechas hasta el guardado de la oferta.
     transaction(function () use ($bookId, $offerId, $description, $discount, $start, $end) {
         $book = lockBook($bookId);
         if (!$book['activo']) {
             throw new AppError(tr('Active el libro para crear una oferta.', 'Activate the book to create an offer.'));
         }
+        // Como ambos días cuentan dentro de la vigencia, dos ofertas tampoco pueden coincidir en el día de inicio o de cierre.
         if (row('SELECT id_oferta FROM oferta WHERE id_libro = ? AND activo = 1
                  AND fecha_fin >= ? AND fecha_inicio <= ? AND id_oferta <> ? LIMIT 1', [$bookId, $start, $end, $offerId])) {
             throw new AppError(tr('Ya existe una oferta para ese libro en esas fechas.', 'An offer already exists for that book on those dates.'));

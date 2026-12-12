@@ -1,4 +1,4 @@
-/* Define la paleta y los componentes compartidos de las pantallas de acceso y confirmación. */
+/* Tema base de autenticación. La plantilla PHP lo incluye cuando muestra la confirmación del registro. */
 
 :root {
     --bookguest-blue: #003F63;
@@ -18,6 +18,7 @@ html, body {
     color: var(--bookguest-text);
 }
 
+/* Estas reglas describen la distribución en dos columnas del tema de acceso. */
 .auth-layout {
     min-height: 100vh;
     display: grid;
@@ -151,6 +152,7 @@ html, body {
     text-decoration: underline;
 }
 
+/* La confirmación tiene un contenedor propio para centrar la tarjeta en la página. */
 .confirmation-layout {
     min-height: 100vh;
     display: flex;

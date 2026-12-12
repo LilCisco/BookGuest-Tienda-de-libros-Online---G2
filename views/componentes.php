@@ -1,5 +1,7 @@
 <?php
+// Estos trozos de HTML se comparten entre vistas para mantener iguales los enlaces, formularios y avisos.
 
+// Busca el icono de Font Awesome por su nombre interno y usa un círculo si el nombre no está registrado.
 function icon(string $name): string
 {
     $icons = [
@@ -16,11 +18,13 @@ function icon(string $name): string
     return '<i class="icon fa-' . ($icons[$name] ?? 'solid fa-circle') . '" aria-hidden="true"></i>';
 }
 
+// Construye un enlace interno y escapa tanto el texto como los atributos antes de insertarlos en HTML.
 function linkTo(string $page, string $label, array $params = [], string $class = ''): string
 {
     return '<a class="' . e($class) . '" href="' . e(url($page, $params)) . '">' . e($label) . '</a>';
 }
 
+// Prepara un campo oculto con el nombre y el valor que debe enviar el formulario.
 function hidden(string $name, mixed $value): string
 {
     return '<input type="hidden" name="' . e($name) . '" value="' . e($value) . '">';
@@ -38,6 +42,7 @@ function actionFields(string $action, array $fields = []): string
     return $html;
 }
 
+// El nombre también se usa como ID para que la etiqueta enfoque el campo que le corresponde.
 function input(string $name, string $label, string $type, mixed $value, int $max = 0, bool $required = true): string
 {
     $limit = $max > 0 ? ' maxlength="' . $max . '"' : '';
@@ -45,6 +50,7 @@ function input(string $name, string $label, string $type, mixed $value, int $max
         . '"' . $limit . ($required ? ' required' : '') . '></label>';
 }
 
+// Muestra el título de la sección y añade el resumen cuando se proporciona.
 function heading(string $title, string $summary = ''): void
 {
     echo '<div class="section-heading"><h1>' . e($title) . '</h1>';
@@ -72,6 +78,7 @@ function renderNotice(?array $notice): void
     }
 }
 
+// Al mostrar los datos del perfil, este grupo añade teléfono y dirección como campos opcionales.
 function accountFieldsHtml(array $account, bool $profile = false): void
 {
     echo '<div class="fields">';
@@ -85,6 +92,7 @@ function accountFieldsHtml(array $account, bool $profile = false): void
     echo '</div>';
 }
 
+// Genera los campos de contraseña y confirmación. Al editar, ambos pueden quedar vacíos para conservar la clave.
 function passwordFieldsHtml(bool $required): void
 {
     echo '<div class="fields">';
@@ -94,6 +102,7 @@ function passwordFieldsHtml(bool $required): void
     echo '</div>';
 }
 
+// Carga la portada cuando se acerca al área visible y muestra el título si no hay una URL admitida.
 function cover(array $book): void
 {
     $image = imageUrl($book['ruta_imagen']);
@@ -104,11 +113,13 @@ function cover(array $book): void
     echo '<div class="cover cover-placeholder">' . e($book['titulo']) . '</div>';
 }
 
+// Devuelve una etiqueta de estado con el estilo positivo o neutro que corresponde al registro.
 function statusBadge(string $label, bool $active): string
 {
     return '<span class="badge ' . ($active ? 'positive' : 'neutral') . '">' . e($label) . '</span>';
 }
 
+// Envía la búsqueda por GET a la página indicada y conserva el texto en el campo.
 function searchBox(string $page, string $value, string $label): void
 {
     echo '<form method="get" action="index.php" class="search">'
@@ -119,6 +130,7 @@ function searchBox(string $page, string $value, string $label): void
 /**
  * Recorta el listado de la página solicitada y conserva los filtros en los enlaces de paginación.
  */
+// Si un filtro deja menos páginas, el número solicitado se ajusta a la última que siga disponible.
 function pageItems(array $items, string $page, array $filters = [], int $size = 12): array
 {
     $last = max(1, (int) ceil(count($items) / $size));

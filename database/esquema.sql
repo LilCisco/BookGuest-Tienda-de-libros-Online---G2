@@ -1,4 +1,5 @@
 -- Crea las tablas y sus restricciones en una base vacía; los roles se insertan al final.
+-- La instalación usa la misma zona horaria que la conexión de la aplicación.
 SET NAMES utf8mb4;
 SET time_zone = '-06:00';
 
@@ -41,7 +42,7 @@ CREATE TABLE usuario_rol (
     FOREIGN KEY (id_rol) REFERENCES rol(id_rol) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Clasifica los libros y evita categorías repetidas por descripción.
+-- Al guardar una ficha, el panel reutiliza la categoría si ya existe con esa descripción.
 CREATE TABLE categoria (
   id_categoria BIGINT NOT NULL AUTO_INCREMENT,
   descripcion VARCHAR(120) NOT NULL,
@@ -51,7 +52,7 @@ CREATE TABLE categoria (
   INDEX idx_categoria_activo (activo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Conserva los autores que se relacionan con cada ficha de libro.
+-- La ficha apunta a un autor por ID. El nombre se puede compartir entre varios libros.
 CREATE TABLE autor (
   id_autor BIGINT NOT NULL AUTO_INCREMENT,
   nombre VARCHAR(120) NOT NULL,
@@ -61,7 +62,7 @@ CREATE TABLE autor (
   INDEX idx_autor_activo (activo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Conserva las editoriales utilizadas por el catálogo.
+-- Cada editorial se registra una vez, aunque figure en varias fichas.
 CREATE TABLE editorial (
   id_editorial BIGINT NOT NULL AUTO_INCREMENT,
   nombre VARCHAR(120) NOT NULL,
@@ -139,7 +140,7 @@ CREATE TABLE favorito (
     FOREIGN KEY (id_libro) REFERENCES libro(id_libro) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Agrupa la compra en preparación; se desactiva cuando se convierte en pedido.
+-- El carrito queda inactivo al confirmar la compra. PHP coordina que la cuenta trabaje con un solo carrito abierto.
 CREATE TABLE carrito (
   id_carrito BIGINT NOT NULL AUTO_INCREMENT,
   id_usuario BIGINT NOT NULL,
@@ -225,4 +226,5 @@ CREATE TABLE pedido_detalle (
     FOREIGN KEY (id_libro) REFERENCES libro(id_libro) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- La instalación empieza con los dos roles. Las cuentas se crean después desde BookGuest.
 INSERT INTO rol (id_rol, nombre) VALUES (1, 'ROLE_ADMIN'), (2, 'ROLE_CLIENTE');

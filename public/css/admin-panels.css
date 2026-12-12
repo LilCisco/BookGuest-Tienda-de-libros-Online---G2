@@ -1,4 +1,4 @@
-/* Dashboard: indicadores, tablas de libros y alertas de inventario. */
+/* Esta hoja agrupa las pantallas del panel. El dashboard abre con indicadores y deja las alertas junto a los libros recientes. */
 
 .dashboard-grid {
     display: grid;
@@ -213,7 +213,7 @@
 }
 
 
-/* Inventario: resumen, selección de libros y formularios de alta y edición. */
+/* El inventario empieza con el resumen. Debajo quedan los filtros, la tabla y la ficha para crear o editar libros. */
 
 .inventory-summary {
     display: grid;
@@ -388,6 +388,7 @@
     margin-bottom: 16px;
 }
 
+/* La ficha se abre encima del listado. Esa misma ventana presenta la confirmación después de guardar. */
 .inventory-modal-layer {
     position: fixed;
     inset: 0;
@@ -584,7 +585,7 @@
 }
 
 
-/* Productos: tarjetas de libros y formulario de vigencia y descuento de ofertas. */
+/* En Productos, cada tarjeta deja ver el estado de la última oferta del libro. */
 
 .products-admin-page {}
 
@@ -872,6 +873,7 @@
     font-size: 12px;
 }
 
+/* Las fechas y el descuento se editan sobre el catálogo. El precio de referencia queda dentro del mismo diálogo. */
 .offer-modal-layer {
     position: fixed;
     inset: 0;
@@ -1111,7 +1113,7 @@
 }
 
 
-/* Usuarios: indicadores, listado y formularios de cuentas. */
+/* En Usuarios se comparte el formulario de alta y edición. El listado queda debajo de las cifras generales. */
 
 .users-summary {
     display: grid;

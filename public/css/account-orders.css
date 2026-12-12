@@ -1,7 +1,7 @@
-/* Cada grupo de reglas se limita a su ruta para que los formularios y pedidos no alteren otras vistas. */
+/* Cuenta, carrito y pedidos comparten esta hoja. Las clases de página limitan los estilos a la pantalla correspondiente. */
 
 
-/* Acceso: tarjeta, campos, mensajes y botón de inicio de sesión. */
+/* El acceso se sirve como HTML. Aquí toma el mismo aspecto que el resto de las pantallas de cuenta. */
 
 body.page-login {
     --bookguest-blue: #003F63;
@@ -126,7 +126,7 @@ body.page-login .auth-alert {
 }
 
 
-/* Registro: distribución de campos y mensajes de validación. */
+/* En el registro, cada mensaje de ayuda queda cerca del campo que hay que revisar. */
 
 body.page-registro {
     --bookguest-blue: #003F63;
@@ -251,7 +251,7 @@ body.page-registro .register-alert {
 }
 
 
-/* Confirmación de registro: mensaje de cuenta creada y enlace para iniciar sesión. */
+/* La confirmación aprovecha la tarjeta del tema de autenticación y deja visible el enlace para entrar. */
 
 body.page-registro-confirmado {
     --bookguest-blue: #003F63;
@@ -458,7 +458,7 @@ body.page-registro-confirmado .confirmation-text {
 }
 
 
-/* Cuenta del cliente: datos personales, imagen y modo de edición. */
+/* En la tienda, los datos del perfil y la foto forman una sola tarjeta, tanto al consultar como al editar. */
 
 body.store.page-perfil .profile-page {
     padding-top: 38px;
@@ -761,7 +761,7 @@ body.store.page-perfil .profile-confirmation-check {
 }
 
 
-/* Cuenta administrativa: formulario integrado al espacio del panel. */
+/* El administrador ve los mismos datos del perfil con el ancho y los controles propios del panel. */
 
 body.admin.page-perfil .admin-profile-page {
     padding-top: 28px;
@@ -1064,7 +1064,7 @@ body.admin.page-perfil .admin-profile-confirmation-check {
 }
 
 
-/* Carrito: filas de productos, cantidades y resumen del importe. */
+/* En el carrito las filas usan columnas en escritorio. En pantallas estrechas se apilan los datos de cada libro. */
 
 body.page-carrito .cart-page {
     padding-top: 18px;
@@ -1322,7 +1322,7 @@ body.page-carrito .cart-empty {
 }
 
 
-/* Factura: datos de entrega, productos y selección del método de pago. */
+/* La factura pone los datos de entrega junto al resumen y el pago. En móvil se leen de arriba abajo. */
 
 body.page-factura .checkout-page {
     padding-top: 48px;
@@ -1574,7 +1574,7 @@ body.page-factura .checkout-btn-secondary {
 }
 
 
-/* Historial del cliente: tarjetas de órdenes y estado de entrega. */
+/* El historial muestra un pedido por tarjeta, con los libros y el resumen de entrega debajo de su estado. */
 
 body:is(.page-pedidos, .page-pedido) .customer-orders-page {
     padding-top: 48px;
@@ -1871,7 +1871,7 @@ body:is(.page-pedidos, .page-pedido) .customer-orders-return:hover {
 }
 
 
-/* Confirmación de compra: resumen del pedido y mensaje superpuesto. */
+/* El comprobante queda de fondo cuando se abre el mensaje con el número del pedido. */
 
 body.page-compra-confirmada .purchase-page {
     padding-top: 46px;
@@ -1990,7 +1990,7 @@ body.page-compra-confirmada .purchase-return {
 }
 
 
-/* Gestión de pedidos: indicadores, filtros, tabla y cambio de estado. */
+/* El listado y el detalle administrativo comparten los estilos de tabla y del diálogo que cambia el estado. */
 
 body:is(.page-pedidos-admin, .page-pedido-admin) .orders-summary-card {
     padding: 20px 18px 14px;

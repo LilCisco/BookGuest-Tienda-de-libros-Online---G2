@@ -6,10 +6,12 @@ $state = textInput($_GET, 'estado');
 $roleFilter = textInput($_GET, 'rol');
 $selecting = textInput($_GET, 'seleccionar') === '1';
 $showFilters = textInput($_GET, 'filtros') === '1';
+// Igual que al iniciar sesión, el rol de administrador tiene prioridad si la cuenta también tiene rol de cliente.
 $allAccounts = sql("SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.telefono, u.fecha_creacion, u.activo,
     EXISTS (SELECT 1 FROM usuario_rol ur JOIN rol r USING (id_rol) WHERE ur.id_usuario = u.id_usuario AND r.nombre = 'ROLE_ADMIN') AS administrador,
     (SELECT COUNT(*) FROM pedido p WHERE p.id_usuario = u.id_usuario AND p.estado <> 'Cancelado') AS compras
     FROM usuario u WHERE CONCAT(u.nombre, ' ', u.apellidos, ' ', u.email, ' ', COALESCE(u.telefono, '')) LIKE ? ORDER BY u.id_usuario", ['%' . $term . '%'])->fetchAll();
+// Aplica los filtros de estado y rol antes de calcular cuántas páginas de cuentas hay.
 $allAccounts = array_values(array_filter($allAccounts, static fn ($item) =>
     ($state === '' || ($state === 'activo' ? $item['activo'] : !$item['activo'])) &&
     ($roleFilter === '' || ($roleFilter === 'admin' ? $item['administrador'] : !$item['administrador']))));
@@ -17,6 +19,7 @@ $last = max(1, (int) ceil(count($allAccounts) / 9));
 $current = min($last, max(1, (int) textInput($_GET, 'pagina')));
 $accounts = array_slice($allAccounts, ($current - 1) * 9, 9);
 $params = ['q' => $term, 'estado' => $state, 'rol' => $roleFilter, 'seleccionar' => $selecting ? 1 : 0];
+// Los totales son del panel completo. El listado sí se recorta con la búsqueda, el estado y el rol.
 $summary = row("SELECT COUNT(*) AS registrados, COALESCE(SUM(activo = 1), 0) AS activos,
     COALESCE(SUM(fecha_creacion >= CURRENT_DATE - INTERVAL 6 DAY), 0) AS recientes,
     (SELECT COUNT(*) FROM usuario_rol ur JOIN rol r USING (id_rol) WHERE r.nombre = 'ROLE_ADMIN') AS administradores FROM usuario");
@@ -59,6 +62,7 @@ $confirmed = $page === 'usuarios' && ($confirmation['kind'] ?? '') === 'usuario'
     </nav>
 </section>
 <?php if ($page === 'editar-usuario' || $confirmed):
+    // La misma ficha sirve para crear, editar y mostrar lo que se acaba de guardar.
     $id = $confirmed ? (int)$confirmation['id'] : (isset($_GET['id']) ? integer($_GET,'id',0) : 0);
     $target = $id ? findUser($id) : [];
     if ($target === null) { throw new AppError(tr('Usuario inexistente.','User not found.'),404); }
